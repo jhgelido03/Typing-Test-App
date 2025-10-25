@@ -1,34 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Typing Speed Test</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Test</title>
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <div class="container">
-    <h1>Typing Speed Test</h1>
-
-    <div class="controls">
+    <div class="top-bar">
+      <select id="timeSelect">
+        <option value="15">15s</option>
+        <option value="30">30s</option>
+        <option value="60" selected>60s</option>
+      </select>
+      <div class="stats">
+        <span id="timer">60</span>s |
+        WPM: <span id="wpm">0</span> |
+        Accuracy: <span id="accuracy">100</span>%
+      </div>
       <button id="toggleTheme">🌙 Dark</button>
-      <button id="restart">🔄 Restart</button>
     </div>
 
-    <div id="typingBox" class="typing-box" tabindex="0"></div>
-
-    <div class="stats">
-      <p>⏱ Time: <span id="timer">0</span>s</p>
-      <p>💨 WPM: <span id="wpm">0</span></p>
-      <p>🎯 Accuracy: <span id="accuracy">0</span>%</p>
+    <div id="typingContainer">
+      <div id="typingBox" tabindex="0"></div>
     </div>
+
+    <button id="restart">Restart</button>
   </div>
 
   <!-- Results Modal -->
   <div id="resultModal" class="modal">
     <div class="modal-content">
       <h2>Test Completed!</h2>
-      <p>⏱ Time: <span id="finalTime"></span> seconds</p>
+      <p>⏱ Duration: <span id="finalTime"></span> seconds</p>
       <p>💨 WPM: <span id="finalWPM"></span></p>
       <p>🎯 Accuracy: <span id="finalAccuracy"></span>%</p>
       <button id="closeModal">Try Again 🔁</button>
@@ -37,4 +44,5 @@
 
   <script src="script.js"></script>
 </body>
+
 </html>
