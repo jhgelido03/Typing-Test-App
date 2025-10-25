@@ -10,6 +10,7 @@ const sentences = [
 ];
 
 const typingBox = document.getElementById("typingBox");
+const typingContainer = document.getElementById("typingContainer");
 const timerEl = document.getElementById("timer");
 const wpmEl = document.getElementById("wpm");
 const accEl = document.getElementById("accuracy");
@@ -23,7 +24,23 @@ const finalTime = document.getElementById("finalTime");
 const finalWPM = document.getElementById("finalWPM");
 const finalAccuracy = document.getElementById("finalAccuracy");
 
-let words = [];
+// --- Shuffle + cycle logic ---
+let shuffledSentences = [];
+let currentIndex = 0;
+
+function shuffleArray(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function getNextSentence() {
+  if (shuffledSentences.length === 0 || currentIndex >= shuffledSentences.length) {
+    shuffledSentences = shuffleArray([...sentences]);
+    currentIndex = 0;
+  }
+  return shuffledSentences[currentIndex++];
+}
+
+// --- Typing test variables ---
 let currentWordIndex = 0;
 let currentCharIndex = 0;
 let timer = 0;
@@ -33,18 +50,17 @@ let correctChars = 0;
 let totalTyped = 0;
 let finished = false;
 let duration = parseInt(timeSelect.value);
-let lastSentence = ""; // ✅ Remember last used sentence
 
-function getRandomSentence() {
-  let newSentence;
-  do {
-    newSentence = sentences[Math.floor(Math.random() * sentences.length)];
-  } while (newSentence === lastSentence && sentences.length > 1);
-  lastSentence = newSentence;
-  return newSentence;
+// --- Format seconds as mm:ss ---
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return mins > 0 ? `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}s` : `${secs}s`;
 }
+
+// --- Add sentence to typing box ---
 function addSentence() {
-  const sentence = getRandomSentence();
+  const sentence = getNextSentence();
   const wordList = sentence.split(" ").map(word => word.split(""));
   wordList.forEach((chars, i) => {
     const wordSpan = document.createElement("span");
@@ -52,29 +68,29 @@ function addSentence() {
     chars.forEach(char => {
       const charSpan = document.createElement("span");
       charSpan.textContent = char;
+      charSpan.classList.add("pending");
       wordSpan.appendChild(charSpan);
     });
     typingBox.appendChild(wordSpan);
 
-    // Add a space after each word (except last in sentence)
     if (i < wordList.length - 1) {
       const space = document.createElement("span");
       space.textContent = " ";
+      space.classList.add("pending");
       typingBox.appendChild(space);
     }
   });
 
-  // ✅ Add a space AFTER the sentence ends
   const endSpace = document.createElement("span");
   endSpace.textContent = " ";
   typingBox.appendChild(endSpace);
 }
 
-
+// --- Load text ---
 function loadText() {
   typingBox.innerHTML = "";
   addSentence();
-  addSentence(); // preload 2 sentences
+  addSentence(); // preload
   currentWordIndex = 0;
   currentCharIndex = 0;
   started = false;
@@ -82,18 +98,21 @@ function loadText() {
   timer = duration;
   correctChars = 0;
   totalTyped = 0;
+  typingBox.style.transform = "translateY(0)";
   updateStats();
   setActive();
 }
 
+// --- Set active word ---
 function setActive() {
   document.querySelectorAll(".word span").forEach(span => span.classList.remove("active"));
   const activeWord = typingBox.querySelectorAll(".word")[currentWordIndex];
   if (activeWord) activeWord.children[currentCharIndex]?.classList.add("active");
 }
 
+// --- Update stats ---
 function updateStats() {
-  timerEl.textContent = timer;
+  timerEl.textContent = formatTime(timer); // 👈 format applied here
   const minutes = (duration - timer) / 60;
   const wpm = minutes > 0 ? Math.round((correctChars / 5) / minutes) : 0;
   const accuracy = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
@@ -101,24 +120,26 @@ function updateStats() {
   accEl.textContent = accuracy;
 }
 
+// --- Finish test ---
 function finishTest() {
   clearInterval(timerInterval);
   finished = true;
   typingBox.blur();
   updateStats();
 
-  finalTime.textContent = duration;
+  finalTime.textContent = formatTime(duration - timer); // 👈 final formatted time
   finalWPM.textContent = wpmEl.textContent;
   finalAccuracy.textContent = accEl.textContent;
   modal.style.display = "flex";
 }
 
+// --- Typing logic ---
 typingBox.addEventListener("keydown", e => {
   if (finished) return;
 
   if (!started) {
     started = true;
-    clearInterval(timerInterval); // ✅ fix double-timer bug
+    clearInterval(timerInterval);
     timerInterval = setInterval(() => {
       timer--;
       updateStats();
@@ -135,6 +156,7 @@ typingBox.addEventListener("keydown", e => {
     totalTyped++;
     if (currentCharIndex < chars.length) {
       const currentChar = chars[currentCharIndex];
+      currentChar.classList.remove("pending");
       if (e.key === currentChar.textContent) {
         currentChar.classList.add("correct");
         correctChars++;
@@ -151,14 +173,14 @@ typingBox.addEventListener("keydown", e => {
     e.preventDefault();
     if (currentCharIndex > 0) {
       currentCharIndex--;
+      const currentChar = chars[currentCharIndex];
+      currentChar.classList.remove("correct", "wrong");
+      currentChar.classList.add("pending");
     } else if (currentWordIndex > 0) {
       currentWordIndex--;
       const prevWord = wordsList[currentWordIndex];
       currentCharIndex = prevWord.children.length - 1;
     }
-    const currentWord = wordsList[currentWordIndex];
-    const currentChar = currentWord.children[currentCharIndex];
-    if (currentChar) currentChar.classList.remove("correct", "wrong");
     setActive();
   } else if (e.key === " ") {
     e.preventDefault();
@@ -166,12 +188,15 @@ typingBox.addEventListener("keydown", e => {
       currentWordIndex++;
       currentCharIndex = 0;
 
-      // ✅ Scroll upward smoothly instead of replacing
-      const scrollHeight = typingBox.scrollTopMax || typingBox.scrollHeight;
-      typingBox.scrollBy({ top: 30, behavior: "smooth" });
-
       if (currentWordIndex >= wordsList.length - 5) {
-        addSentence(); // preload new text
+        addSentence();
+      }
+
+      const boxBottom = typingBox.getBoundingClientRect().bottom;
+      const containerBottom = typingContainer.getBoundingClientRect().bottom;
+      if (boxBottom > containerBottom - 20) {
+        const currentY = parseFloat(typingBox.style.transform.replace("translateY(", "").replace("px)", "")) || 0;
+        typingBox.style.transform = `translateY(${currentY - 32}px)`;
       }
 
       setActive();
@@ -181,6 +206,7 @@ typingBox.addEventListener("keydown", e => {
   updateStats();
 });
 
+// --- Buttons ---
 restartBtn.addEventListener("click", () => {
   clearInterval(timerInterval);
   modal.style.display = "none";
@@ -196,6 +222,7 @@ closeModal.addEventListener("click", () => {
   typingBox.focus();
 });
 
+// --- Theme toggle ---
 toggleBtn.addEventListener("click", () => {
   document.body.classList.toggle("dark");
   const isDark = document.body.classList.contains("dark");
@@ -209,6 +236,7 @@ if (savedTheme === "dark") {
   toggleBtn.textContent = "☀️ Light";
 }
 
+// --- Time select ---
 timeSelect.addEventListener("change", () => {
   clearInterval(timerInterval);
   duration = parseInt(timeSelect.value);
@@ -216,6 +244,7 @@ timeSelect.addEventListener("change", () => {
   typingBox.focus();
 });
 
+// --- Init ---
 window.onload = () => {
   duration = parseInt(timeSelect.value);
   loadText();

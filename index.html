@@ -2,27 +2,35 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Typing Test</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
   <div class="container">
     <div class="top-bar">
-      <select id="timeSelect">
-        <option value="15">15s</option>
-        <option value="30">30s</option>
-        <option value="60" selected>60s</option>
-      </select>
+      <div class="time-select-wrapper">
+        <label for="timeSelect">⏱ Duration:</label>
+        <select id="timeSelect">
+          <option value="120">2 mins</option>
+          <option value="300">5 mins</option>
+          <option value="600" selected>10 mins</option>
+          <option value="900">15 mins</option>
+          <option value="1800">30 mins</option>
+        </select>
+      </div>
+
       <div class="stats">
-        <span id="timer">60</span>s |
+        <span id="timer">600</span> |
         WPM: <span id="wpm">0</span> |
         Accuracy: <span id="accuracy">100</span>%
       </div>
+
       <button id="toggleTheme">🌙 Dark</button>
     </div>
+
 
     <div id="typingContainer">
       <div id="typingBox" tabindex="0"></div>
